@@ -10,6 +10,7 @@ trumf.no as it was observed. The client in `internal/trumf` is written from this
 - **The login is a cookie.** After a browser login, `www.trumf.no` holds `__Secure-authjs.session-token.0` and `.1` (an encrypted JWE, about 4.5 kB, split in chunks), with an expiry one year ahead. `id.trumf.no` holds `idsrv`, `idsrv.session` and `trumfid.smscode.rememberme`, which trumfctl does not need.
 - **`GET /api/auth/session`** with the session cookie answers `{user, expires, provider, accessToken, idToken, isOrganization, memberId, accessTokenExpired}`. `accessToken` is a JWT from `https://id.trumf.no`, `client_id` `trumf`, that lasts one hour. Without a cookie it answers `null`.
 - **Every session request renews the login.** The answer sets both session cookie chunks anew, with an expiry moved to now plus one year, and `expires` moves with it. `trumfctl refresh` twice in a row moved `renewableUntil` both times.
+- **trumf.no renews the access token itself.** 2026-12-07, six minutes after the access token had run out, `GET /api/auth/session` with the stored cookie answered a new access token for another hour and `accessTokenExpired: false`. `purchases` and `refresh` worked as before.
 - **The bearer token works on `https://platform-rest-prod.ngdata.no`**: `GET /trumf/husstand/saldo` answers 200.
 - **The old receipt API is gone.** `GET /trumf/husstand/transaksjoner` (with or without `felter`, `fra`, `til`, `format=crm`) and `GET /trumf/husstand/transaksjoner/detaljer/{batchid}` answer 404 `{"message":"That route does not exist: ...","code":...}`, on `platform-rest-prod.ngdata.no` and on `api.ngdata.no`.
 - **Receipts are rendered on the server.** The config in the page says `transactionHistoryUrl: /trumf-profil/kvitteringer` and `useTransactionDetailsPage: true`. The web client's scripts call no receipt API; the list is in the React Server Components payload of the page.
@@ -28,5 +29,4 @@ Keep decoding lenient for these. Check them with `trumfctl purchases --json` and
 - The field names above, and whether `belop` and `antall` are numbers or strings. The client takes both, also with a decimal comma.
 - Whether the list is all of the last twelve months in one payload, or paged.
 - How a deposit (pant) and a discount look on a receipt. The client takes a line whose text holds "PANT" as a deposit, and a negative line as a discount, and reads `rabatt` and `enhetsPris` if they are there.
-- Whether the access token is renewed by trumf.no after its hour, which `accessTokenExpired` hints at. trumfctl reports `accessTokenExpired: true` as a login that is gone.
 - How long the login lasts unused. The cookie says a year.
